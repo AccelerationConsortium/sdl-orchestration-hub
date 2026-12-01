@@ -60,7 +60,7 @@ assert.equal(hand.evaluation.ctx.cell, false);
 // 3. Orchestrator from the web tool (machine-readable JSON block)
 const rec = { id: "mylabos", name: "MyLabOS", org: "Lab", city: "Toronto", country: "Canada", lat: 43.66, lng: -79.39, family: "formal", standards: ["SiLA 2"], mech: "SiLA 2 clients", license: "MIT", verified: false };
 const o1 = parse({ number: 9, title: "[Orchestrator] MyLabOS", html_url: "u", labels: ["submission", "orchestrator"],
-  body: render("orchestrator", { name: "MyLabOS", org: "Lab", coords: "43.66, -79.39", family: "Formal standard", mech: "x", links: "https://a.b", json: "```json\n" + JSON.stringify(rec, null, 2) + "\n```" }) }, opts);
+  body: render("orchestrator", { name: "MyLabOS", institution: "Lab", coords: "43.66, -79.39", family: "Formal standard", mech: "x", links: "https://a.b", json: "```json\n" + JSON.stringify(rec, null, 2) + "\n```" }) }, opts);
 assert.equal(o1.kind, "orchestrator");
 assert.deepEqual(o1.errors, []);
 assert.equal(o1.record.id, "mylabos");
@@ -69,10 +69,11 @@ assert.equal(o1.record.verified, false);
 
 // 4. Orchestrator filed by hand (no JSON) — built from the form fields
 const o2 = parse({ number: 10, title: "[Orchestrator] Robo Hub", html_url: "u", labels: [],
-  body: render("orchestrator", { name: "Robo Hub", org: "Uni X", location: "Basel, Switzerland", coords: "47.56, 7.59", family: "Bespoke conventions",
+  body: render("orchestrator", { name: "Robo Hub", institution: "Uni X", location: "Basel, Switzerland", coords: "47.56, 7.59", family: "Bespoke conventions",
     standards: "OPC UA, SiLA 2 (optional)", mech: "Plugins", links: "https://robohub.org https://github.com/robo/hub https://doi.org/10.1/x", license: "Apache-2.0" }) }, opts);
 assert.deepEqual(o2.errors, []);
 assert.equal(o2.record.id, "robo-hub");
+assert.equal(o2.record.org, "Uni X");
 assert.equal(o2.record.country, "Switzerland");
 assert.equal(o2.record.city, "Basel");
 assert.deepEqual([o2.record.lat, o2.record.lng], [47.56, 7.59]);

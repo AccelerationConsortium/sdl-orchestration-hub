@@ -1385,7 +1385,7 @@ window.SCORECARD_SOURCE = {
    ],
    "fields": {
     "Name": "name",
-    "Institution / group": "org",
+    "Institution / group": "institution",
     "City, country": "location",
     "Latitude, longitude": "coords",
     "Integration family": "family",

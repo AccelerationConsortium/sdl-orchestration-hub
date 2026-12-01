@@ -285,7 +285,7 @@ function toolIssue(o) {
     website: o.website || "", repo: o.repo || "", docs: o.docs || "", logo: o.logo || "", family: o.family || "bespoke", mech: o.mech || "",
     standards: (o.standards || "").split(",").map(s => s.trim()).filter(Boolean), notes: o.notes || "", license: o.license || "", verified: false, unverified: "Submitted via issue; pending review." };
   return { template: "new-orchestrator.yml", title: `[Orchestrator] ${o.name}`, fields: {
-    name: o.name, org: o.org, location: [o.city, o.country].filter(Boolean).join(", "), coords: o.lat && o.lng ? `${o.lat}, ${o.lng}` : "",
+    name: o.name, institution: o.org, location: [o.city, o.country].filter(Boolean).join(", "), coords: o.lat && o.lng ? `${o.lat}, ${o.lng}` : "",
     family: FAMILY[o.family] || "", standards: o.standards || "", mech: o.mech || "", license: o.license || "",
     links: [o.website, o.repo, o.docs, o.paper].filter(Boolean).join(" "), json: JSON.stringify(rec, null, 2) } };
 }
