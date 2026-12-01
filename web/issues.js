@@ -111,7 +111,7 @@
       const loc = String(f.location || "").split(",").map(s => s.trim()).filter(Boolean);
       const urls = String(f.links || "").match(/https?:\/\/\S+/g) || [];
       rec = {
-        id: slug(f.name), name: f.name || "", org: f.org || "",
+        id: slug(f.name), name: f.name || "", org: f.institution || "",
         city: loc.slice(0, -1).join(", "), country: loc.slice(-1)[0] || "",
         lat, lng, family: FAMILY[String(f.family || "").toLowerCase()] || "bespoke",
         mech: f.mech || "", standards: String(f.standards || "").split(",").map(s => s.trim()).filter(Boolean),
