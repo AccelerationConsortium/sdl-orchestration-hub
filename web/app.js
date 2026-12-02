@@ -290,47 +290,11 @@ function toolIssue(o) {
     links: [o.website, o.repo, o.docs, o.paper].filter(Boolean).join(" "), json: JSON.stringify(rec, null, 2) } };
 }
 const slugify = t => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const yq = v => v == null || v === "" ? "null" : JSON.stringify(String(v));
-const yl = a => a && a.length ? `[${a.map(v => JSON.stringify(String(v))).join(", ")}]` : "null";
-// Grades for a devices/*.yml file. Standalone evaluations grade the cell tier N/A where the
-// criterion allows it; anything still missing is flagged for the evaluator.
-function deviceGrades(e) {
-  const todo = [], out = {};
-  for (const c of CRIT) {
-    let g = e.grades[c.n];
-    if (!g && c.tier === "X" && !e.ctx.cell && NA_OK.has(c.n)) g = "NA";
-    if (!g) todo.push(`C${c.n} not graded${c.tier === "X" && !NA_OK.has(c.n) ? " (N/A is not permitted for this criterion)" : ""}`);
-    out[c.n] = g;
-  }
-  return { out, todo };
-}
-function toDeviceYAML(e) {
-  const { out, todo } = deviceGrades(e);
-  if (!e.vendor) todo.push("vendor is empty");
-  if (!e.model) todo.push("model is empty");
-  if (!e.evaluator) todo.push("evaluator is empty");
-  if (e.grades[17] === "P" && !e.annot[17]) todo.push("C17 Partial needs a reason code");
-  const name = `${slugify(e.vendor)}-${slugify(e.model || "model")}.yml`;
-  const pad = n => `C${n}:`.padEnd(4);
-  const note = n => [e.grades[n] === "P" && n === 17 && e.annot[17] ? e.annot[17] : "", e.notes[n] || ""].filter(Boolean).join(" — ");
-  const lines = [
-    `# Exported from the ${SITE_NAME} scorecard on ${new Date().toISOString().slice(0, 10)}.`,
-    `# Save as devices/${name}, then run:  uv run python build/score_device.py --check`,
-    ...(todo.length ? ["# TODO before submitting:", ...todo.map(t => `#   - ${t}`)] : []),
-    "", "device:",
-    `  vendor: ${yq(e.vendor || "TODO")}`, `  model: ${yq(e.model || "TODO")}`, `  category: ${yq(e.instrumentClass)}`,
-    `  group: ${e.group || "null"}`, `  tasks: ${yl(e.tasks)}`,
-    `  interface: ${yq(e.endpoint)}`, `  interfaces: ${yl(uniq([e.endpoint, ...(e.interfaces || [])].filter(Boolean)))}`,
-    `  architecture: ${yq(e.arch)}`, `  firmware_version: ${yq(e.firmware)}`, `  product_url: ${yq(e.productUrl)}`,
-    "", "evaluation:",
-    `  evaluator: ${yq(e.evaluator || "TODO")}`, `  date: ${e.date || new Date().toISOString().slice(0, 10)}`,
-    `  scorecard_version: ${e.scorecardVersion || window.SCORECARD_VERSION || "1.0.0"}`,
-    `  deployment: ${e.ctx.cell ? "cell-integrated" : "standalone"}`, `  evidence_basis: ${e.evidenceBasis || "vendor-docs"}`,
-    "", "scores:",
-    ...CRIT.map(c => `  ${pad(c.n)} { grade: ${out[c.n] ? yq(GL[out[c.n]]) : '"Fail"  # TODO not graded'}${note(c.n) ? `, note: ${yq(note(c.n))}` : ""} }`)
-  ];
-  return { name, text: lines.join("\n") + "\n", todo };
-}
+// devices/*.yml export: shared with the submission pull requests (web/device-yaml.js).
+const deviceGrades = e => window.SDLDeviceYAML.deviceGrades(e, { criteria: CRIT, naOk: NA_OK });
+const toDeviceYAML = e => window.SDLDeviceYAML.deviceYAML(e, { criteria: CRIT, naOk: NA_OK, version: window.SCORECARD_VERSION,
+  header: name => [`# Exported from the ${SITE_NAME} scorecard on ${new Date().toISOString().slice(0, 10)}.`,
+    `# Save as devices/${name}, then run:  uv run python build/score_device.py --check`] });
 function scorecardIssue(e) {
   const { out } = deviceGrades(e);
   const scores = CRIT.map(c => `${`C${c.n}`.padEnd(4)}${c.name}: ${out[c.n] ? GL[out[c.n]] : ""}${e.notes[c.n] || (c.n === 17 && e.annot[17]) ? ` (${[c.n === 17 ? e.annot[17] : "", e.notes[c.n] || ""].filter(Boolean).join(" — ")})` : ""}`).join("\n");

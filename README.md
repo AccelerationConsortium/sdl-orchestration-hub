@@ -117,8 +117,9 @@ You do not need Git for most contributions.
   existing entry, open an issue.
 - **Share an instrument evaluation.** Score the instrument in the website's wizard and choose
   **Submit to public registry**, or open a
-  [device evaluation issue](../../issues/new?template=device-scorecard.yml). Open submissions
-  appear on the website as *pending* until a maintainer reviews and merges them.
+  [device evaluation issue](../../issues/new?template=device-scorecard.yml). Each submission
+  is turned into a pull request automatically and appears on the website as *pending* until a
+  maintainer reviews and merges it (see [Submissions](#submissions-on-the-website)).
   Evaluations are contributor assessments, not endorsements; vendors have a right of reply.
 - **Propose a change to the criteria.** Open an issue describing the change, or a pull request
   following the steps in [For developers and maintainers](#for-developers-and-maintainers).
@@ -166,6 +167,7 @@ build/score_device.py         # devices/*.yml       ->  devices/<slug>.md, devic
 build/build_web.py            # criteria, meta.yml, devices  ->  web/scorecard-data.js
                               # orchestrators/*.yml          ->  web/tools.js
 build/check_changelog.py      # CI helper: require a CHANGELOG entry when criteria change
+build/submission-pr.sh        # submission issue -> pull request (run by submission-pr.yml)
 
 scorecard.md                  # GENERATED
 scorecard-template.csv/.xlsx  # GENERATED
@@ -178,6 +180,7 @@ web/                          # the website (static, no build step; see web/READ
 CHANGELOG.md                  # human-maintained history of the criteria set
 .github/ISSUE_TEMPLATE/       # issue forms for orchestrators and device evaluations
 .github/workflows/ci.yml      # checks on pull requests and pushes to main
+.github/workflows/submission-pr.yml  # turns submission issues into pull requests
 .github/workflows/pages.yml   # publishes web/ to GitHub Pages
 ```
 
@@ -252,7 +255,8 @@ maxima, regenerate. Ids must stay contiguous `C1..Cn` (CI checks this).
 
 ### Adding a device evaluation by pull request
 
-Evaluations submitted through the issue form are converted by a maintainer. To add one directly:
+Evaluations submitted through the issue form become pull requests automatically (see
+[Submissions](#submissions-on-the-website)). To add one directly:
 
 1. Copy `devices/_template.yml` to `devices/<vendor>-<model>.yml` (lowercase, hyphenated). Fill in
    the optional `group`, `tasks` and `interfaces` fields too: the instrument finder filters on them.
@@ -288,6 +292,28 @@ Open issues from either form carry the `submission` label. The website shows the
 **Submissions** page, on the map and in the instrument finder as *pending* until they are merged
 and the issue is closed. The Pages workflow also refreshes a snapshot of open submissions when an
 issue changes and every 6 hours.
+
+Each submission issue, from the website or filed on GitHub, is turned into a pull request by
+`.github/workflows/submission-pr.yml`:
+
+1. The workflow writes the file a maintainer would otherwise write by hand
+   (`orchestrators/<id>.yml` or `devices/<vendor>-<model>.yml`, with `verified: false`), runs the
+   generators and validators, and opens a pull request that closes the issue. It links the pull
+   request in a comment on the issue. CI on that pull request waits until a maintainer clicks
+   **Approve workflows to run** (GitHub holds CI on pull requests opened by GitHub Actions).
+2. If the issue can't become a valid file (ungraded criteria, no coordinates, ...), the workflow
+   comments on the issue with what to fix instead. Editing the issue retries, and updates an
+   existing pull request. Every push to `main` rebuilds the open submission pull requests on top
+   of it, so they never conflict with each other (their branches are generated: change the issue,
+   not the branch).
+3. **Merging the pull request accepts the submission**: the issue closes and the entry appears on
+   the website. **Closing it without merging rejects it** and closes the issue as not planned;
+   reopening the issue opens a new pull request.
+
+Issue text is untrusted: only `web/scripts/submission-to-file.mjs` reads it, file names are slugs,
+and every value is written as a quoted YAML string. Device files are written by
+`web/device-yaml.js`, the same code as the website's **Download YAML** button. The workflow needs **Settings → Actions →
+General → Allow GitHub Actions to create and approve pull requests**.
 
 ### What CI checks
 
