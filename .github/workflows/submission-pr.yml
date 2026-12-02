@@ -1,0 +1,100 @@
+name: submission-pr
+
+# Turns each submission issue (an orchestrator or a device evaluation, opened from the website or
+# with the issue forms on GitHub) into a pull request that adds the file a maintainer would
+# otherwise write by hand: orchestrators/<id>.yml or devices/<vendor>-<model>.yml, plus the
+# regenerated web data. Merging the pull request is the review: the issue closes and the entry
+# appears on the website. Closing the pull request without merging rejects the submission and
+# closes the issue; reopening the issue opens a new pull request.
+#
+# Editing the issue updates its pull request, and every push to main rebuilds the open submission
+# pull requests on top of it, so they don't conflict with each other. If an issue can't be turned
+# into a valid file (ungraded criteria, no coordinates, ...), the workflow says why in a comment
+# on the issue instead. The work is done by build/submission-pr.sh.
+on:
+  issues:
+    types: [opened, edited, reopened, labeled]
+  push:
+    branches: [main]
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  issue:
+    if: >
+      github.event_name == 'issues' && github.event.issue.state == 'open'
+      && contains(github.event.issue.labels.*.name, 'submission')
+      && (github.event.action != 'labeled' || github.event.label.name == 'submission')
+    concurrency:
+      group: submission-issue-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # push the submission/issue-<n> branch
+      pull-requests: write   # open or update the pull request
+      issues: write          # comment on the issue
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: build/submission-pr.sh "$NUMBER"
+
+  rebuild:
+    # main moved: rebuild every open submission pull request on top of it
+    if: github.event_name == 'push'
+    concurrency:
+      group: submission-rebuild   # only the latest main matters
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Rebuild open submission pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for REF in $(gh pr list -R "$GITHUB_REPOSITORY" --state open --limit 100 --json headRefName \
+                         --jq '.[].headRefName | select(test("^submission/issue-[0-9]+$"))'); do
+            build/submission-pr.sh "${REF#submission/issue-}" || echo "::warning::could not rebuild $REF"
+          done
+
+  closed:
+    # A submission pull request was merged or closed: delete its branch, and when it was closed
+    # without merging, close the issue as not planned. (Merging closes it through "Closes #n".)
+    if: >
+      github.event_name == 'pull_request'
+      && startsWith(github.event.pull_request.head.ref, 'submission/issue-')
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REF: ${{ github.event.pull_request.head.ref }}
+      PR: ${{ github.event.pull_request.number }}
+      MERGED: ${{ github.event.pull_request.merged }}
+    steps:
+      - name: Close the issue if rejected, delete the branch
+        run: |
+          NUMBER=${REF#submission/issue-}
+          if [ "$MERGED" != "true" ] && [ "$(gh issue view "$NUMBER" -R "$GITHUB_REPOSITORY" --json state --jq .state)" = "OPEN" ]; then
+            gh issue close "$NUMBER" -R "$GITHUB_REPOSITORY" --reason "not planned" \
+              --comment "Pull request #$PR was closed without merging, so this submission was not added. A maintainer may have left a reason there. Reopen this issue to submit it again."
+          fi
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$REF" >/dev/null 2>&1 || true
