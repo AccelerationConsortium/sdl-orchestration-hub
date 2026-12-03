@@ -1349,6 +1349,53 @@ window.SCORECARD_SOURCE = {
    },
    "evidence": {},
    "vendorResponse": null
+  },
+  {
+   "slug": "test-github-device",
+   "vendor": "Test",
+   "model": "Github Device",
+   "category": null,
+   "group": "measurement",
+   "tasks": [],
+   "interfaces": [
+    "Test"
+   ],
+   "interface": "Test",
+   "architecture": null,
+   "firmwareVersion": null,
+   "productUrl": null,
+   "evaluator": "Test – please ignore",
+   "date": "2026-12-03",
+   "scorecardVersion": "1.0.0",
+   "deployment": "standalone",
+   "evidenceBasis": "vendor-docs",
+   "verified": false,
+   "grades": {
+    "1": "G",
+    "2": "F",
+    "3": "G",
+    "4": "G",
+    "5": "F",
+    "6": "F",
+    "7": "G",
+    "8": "G",
+    "9": "G",
+    "10": "F",
+    "11": "G",
+    "12": "F",
+    "13": "F",
+    "14": "F",
+    "15": "G",
+    "16": "G",
+    "17": "G",
+    "18": "G",
+    "19": "G",
+    "20": "F",
+    "21": "G"
+   },
+   "notes": {},
+   "evidence": {},
+   "vendorResponse": null
   }
  ],
  "issueForms": {
