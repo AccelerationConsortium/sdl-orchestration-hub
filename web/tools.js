@@ -2,6 +2,17 @@
    Do not edit by hand: add or edit orchestrators/<id>.yml and regenerate. */
 window.TOOLS = [
  {
+  "id": "test-website-tool-please-ignore",
+  "name": "[Test] Website Tool – please ignore",
+  "org": "Test",
+  "lat": 43.66,
+  "lng": -79.39,
+  "family": "bespoke",
+  "standards": [],
+  "verified": false,
+  "unverified": "Community submission (issue #9); not independently verified."
+ },
+ {
   "id": "alabos",
   "name": "AlabOS",
   "ref": "34",
