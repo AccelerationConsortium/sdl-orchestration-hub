@@ -116,6 +116,27 @@ window.TOOLS = [
   "verified": true
  },
  {
+  "id": "ctrlaer",
+  "name": "CtrlAer",
+  "paper": "https://doi.org/10.1016/j.softx.2025.102175",
+  "org": "Mehr Research Group, Department of Chemistry, King's College London",
+  "city": "London",
+  "country": "UK",
+  "lat": 51.4988,
+  "lng": -0.0931,
+  "website": "https://mehrresearch.github.io/ctrlaer",
+  "repo": "https://github.com/MehrResearch/ctrlaer",
+  "docs": "https://mehrresearch.github.io/ctrlaer",
+  "logo": "https://github.com/MehrResearch.png?size=96",
+  "family": "bespoke",
+  "mech": "On/off and pulsed signals sent straight from a Raspberry Pi Pico's pins, scheduled in MicroPython",
+  "standards": [],
+  "notes": "Signal-level integration: devices are driven by clock-exact logic signals on up to 16 synchronised channels. Suits devices requiring time-sensitive control signals, e.g. piezoelectric actuators, valves, relays, stepper drivers and instrument triggers.",
+  "license": "Apache-2.0",
+  "verified": false,
+  "unverified": "Submitted by the CtrlAer author; not independently verified."
+ },
+ {
   "id": "eos",
   "name": "EOS",
   "ref": "39",
